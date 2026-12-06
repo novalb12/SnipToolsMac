@@ -1,0 +1,12 @@
+# Finder's folder settings
+.DS_Store
+
+# Build output of a plain `swift build` or `swift test` (install.sh and test.sh build outside the repo)
+.build/
+
+# Created when the package is opened in Xcode
+.swiftpm/
+
+# Editor settings
+.vscode/
+.idea/

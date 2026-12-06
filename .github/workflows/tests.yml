@@ -1,0 +1,22 @@
+# Builds SnipToolsMac and runs every test on each push to main and on pull requests into main.
+# GitHub's macOS machines have a real screen session, so the tests' windows can open there.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Build
+        run: swift build --scratch-path "$HOME/Library/Caches/SnipToolsMacBuild"
+      - name: Test (with the coverage check)
+        run: ./test.sh
