@@ -69,6 +69,17 @@ a certificate, and you don't have to trust an app signed by someone else.
 
 **You need:** macOS 15 or later, and Apple's Command Line Tools (or Xcode).
 
+**With Homebrew**, one command builds and installs it:
+
+```sh
+brew install novalb12/tap/sniptoolsmac
+```
+
+Homebrew then shows how to open it. To update, run `brew upgrade sniptoolsmac`. If you installed
+it with `./install.sh` before, run `./uninstall.sh` in that folder first.
+
+**Without Homebrew:**
+
 1. Open **Terminal** and install the Command Line Tools, if you don't have them yet:
 
    ```sh
@@ -104,7 +115,8 @@ after every update. Just allow it again.
 
 ## Uninstall
 
-In the SnipToolsMac folder, run:
+If you installed it with Homebrew, run `sniptoolsmac-uninstall`. Otherwise, in the SnipToolsMac
+folder, run:
 
 ```sh
 ./uninstall.sh
@@ -131,6 +143,7 @@ delete the SnipToolsMac folder too.
 | In the editor | |
 |---|---|
 | ⌘C | Copy and close |
+| Esc | Close |
 | ⌘S / ⌘P | Save as PNG or JPEG / Print |
 | ⌘Z / ⇧⌘Z | Undo / Redo |
 | ⌘+ / ⌘- / ⌘0 | Zoom in / out / actual size |
@@ -160,7 +173,8 @@ capturing yours, and use a private clipboard and private settings. Everything th
 the app goes through `src/App/Outside.swift`, which the tests replace with stand-ins.
 
 ```
-install.sh / uninstall.sh / test.sh   build and install / remove everything / run the tests
+build.sh                 build the app (install.sh and Homebrew use it)
+install.sh / uninstall.sh / test.sh   install it / remove everything / run the tests
 resources/               Info.plist and the app icon
 src/App/                 app delegate, menu bar, settings storage, first run, Outside.swift
 src/Capture/             the overlay, screen capture, geometry and image helpers
@@ -176,9 +190,6 @@ tests/                   feature tests
 Scripts and Shortcuts can open `sniptoolsmac://capture?kind=image&tool=window` (kinds: image, video;
 tools: rectangle, window, fullscreen, freeform, text, color), `sniptoolsmac://record` and
 `sniptoolsmac://settings`.
-
-To sign with your own code-signing certificate, so the permission survives rebuilds:
-`SIGN_IDENTITY="Your Certificate Name" ./install.sh`.
 
 </details>
 

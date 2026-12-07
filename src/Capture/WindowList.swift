@@ -8,12 +8,12 @@ struct WindowInfo {
     let ownerName: String
 }
 
+@MainActor
 enum WindowList {
     /// On-screen windows, front to back, that make sense to snip in Window mode.
     static func snapshot() -> [WindowInfo] {
         let ownPID = ProcessInfo.processInfo.processIdentifier
-        guard let raw = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-                                                   kCGNullWindowID) as? [[String: Any]] else { return [] }
+        let raw = Outside.windowList()
         let primaryHeight = Geometry.primaryHeight
         let ignoredOwners: Set<String> = ["Window Server", "Dock", "Control Center", "SystemUIServer",
                                           "Notification Center", "Spotlight", "WindowManager"]

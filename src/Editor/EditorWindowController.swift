@@ -149,13 +149,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         guard Prefs.shared.autoCopyEdits else { return }
         autoCopyWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, let img = self.editorDoc.render() else { return }
-                Clipboard.shared.copy(image: img)
-            }
+            MainActor.assumeIsolated { self?.copyPendingEdit() }
         }
         autoCopyWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+    }
+
+    /// Copies the latest edit, unless it was copied already.
+    private func copyPendingEdit() {
+        guard let work = autoCopyWork else { return }
+        work.cancel()
+        autoCopyWork = nil
+        if let img = editorDoc.render() { Clipboard.shared.copy(image: img) }
     }
 
     // MARK: Commands
@@ -164,7 +169,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         if canvas.copySelectedTextIfAny() { return }
         canvas.endInteractions()
         guard let img = editorDoc.render() else { return }
+        autoCopyWork?.cancel()   // this copy is the latest edit
+        autoCopyWork = nil
         Clipboard.shared.copy(image: img)
+        Clipboard.shared.keepInHistory()
         if Prefs.shared.copyClosesEditor {
             closeEditor()
         } else {
@@ -270,8 +278,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         canvas.endInteractions()
-        autoCopyWork?.perform()
-        autoCopyWork = nil
+        copyPendingEdit()
+        Clipboard.shared.keepInHistory()
         onClose?()
         AppActivation.windowClosed(notification.object as? NSWindow)
     }

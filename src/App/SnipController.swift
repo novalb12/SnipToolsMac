@@ -71,11 +71,13 @@ final class SnipController {
             }
 
         case let .image(image, scale, screen):
+            let toEditor = Prefs.shared.afterCapture == .editor
+            if !toEditor { EditorController.shared.close() }   // first, so the last snip's edits can't land on top
             Clipboard.shared.copy(image: image)
-            if Prefs.shared.afterCapture == .editor {
+            Clipboard.shared.keepInHistory()
+            if toEditor {
                 EditorController.shared.open(image: image, scale: scale)
             } else {
-                EditorController.shared.close()
                 ToastController.shared.show(.init(
                     title: "Snip copied to clipboard",
                     subtitle: "Click here to mark up and share",

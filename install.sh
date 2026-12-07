@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build SnipToolsMac.app on this Mac, sign it, install it to /Applications and launch it.
+# Build SnipToolsMac.app on this Mac (see build.sh), install it to /Applications and launch it.
 #   ./install.sh              release build, install, launch
 #   ./install.sh --no-launch  build + install only
 #   ./install.sh --debug      debug build
@@ -8,45 +8,26 @@ set -euo pipefail
 cd "$(dirname "$0")"
 APP_NAME="SnipToolsMac"
 BUNDLE_ID="app.sniptoolsmac"
-CONFIG="release"
+MODE=""
 LAUNCH=1
 for arg in "$@"; do
   case "$arg" in
-    --debug) CONFIG="debug" ;;
+    --debug) MODE="--debug" ;;
     --no-launch) LAUNCH=0 ;;
   esac
 done
 
-SCRATCH="$HOME/Library/Caches/SnipToolsMacBuild"
-STAGE="$SCRATCH/stage/$APP_NAME.app"
+STAGE="$HOME/Library/Caches/SnipToolsMacBuild/stage"
 DEST="/Applications/$APP_NAME.app"
 
-echo "▸ swift build ($CONFIG)"
-swift build -c "$CONFIG" --scratch-path "$SCRATCH"
-BIN_DIR="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" --show-bin-path)"
-
-echo "▸ assembling bundle"
-rm -rf "$SCRATCH/stage"
-mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
-cp "$BIN_DIR/$APP_NAME" "$STAGE/Contents/MacOS/$APP_NAME"
-cp resources/Info.plist "$STAGE/Contents/Info.plist"
-[ -f resources/AppIcon.icns ] && cp resources/AppIcon.icns "$STAGE/Contents/Resources/AppIcon.icns"
-printf 'APPL????' > "$STAGE/Contents/PkgInfo"
-
-# Sign. Ad-hoc by default: no certificate and no Apple account. macOS then treats each new build
-# as a new app, so its Screen Recording (and microphone) permission has to be given again.
-# To keep it across rebuilds, sign with a code-signing certificate from your keychain instead:
-#   SIGN_IDENTITY="Certificate Name" ./install.sh
-if [ -n "${SIGN_IDENTITY:-}" ]; then
-  echo "▸ signing with \"$SIGN_IDENTITY\""
-  codesign --force --timestamp=none --identifier "$BUNDLE_ID" --sign "$SIGN_IDENTITY" "$STAGE"
-else
-  echo "▸ signing ad-hoc"
-  codesign --force --timestamp=none --identifier "$BUNDLE_ID" --sign - "$STAGE"
+# Homebrew keeps its own copy and updates it itself. Two copies would share one app id.
+if command -v brew >/dev/null && brew list --formula sniptoolsmac >/dev/null 2>&1; then
+  echo "SnipToolsMac is installed with Homebrew. Update it with: brew upgrade sniptoolsmac" >&2
+  echo "To use ./install.sh instead, run 'brew uninstall sniptoolsmac' first." >&2
+  exit 1
 fi
-cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
-OLD_HASH="$(cdhash "$DEST" || true)"
-NEW_HASH="$(cdhash "$STAGE")"
+
+./build.sh $MODE "$STAGE"
 
 echo "▸ installing to $DEST"
 if pgrep -x "$APP_NAME" >/dev/null; then
@@ -56,16 +37,7 @@ if pgrep -x "$APP_NAME" >/dev/null; then
   sleep 0.3
 fi
 rm -rf "$DEST"
-ditto "$STAGE" "$DEST"
-
-# An ad-hoc build that changed can't use the old permission entry, but System Settings would
-# still show it switched on. Clear it so macOS simply asks again.
-if [ -z "${SIGN_IDENTITY:-}" ] && [ -n "$OLD_HASH" ] && [ "$OLD_HASH" != "$NEW_HASH" ]; then
-  tccutil reset ScreenCapture "$BUNDLE_ID" >/dev/null 2>&1 || true
-  tccutil reset Microphone "$BUNDLE_ID" >/dev/null 2>&1 || true
-  defaults delete "$BUNDLE_ID" askedForScreenRecording >/dev/null 2>&1 || true   # so the app asks once more
-  echo "▸ new build: macOS will ask for the Screen Recording permission again"
-fi
+ditto "$STAGE/$APP_NAME.app" "$DEST"
 
 if [ "$LAUNCH" = 1 ]; then
   echo "▸ launching"

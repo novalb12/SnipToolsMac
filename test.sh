@@ -17,9 +17,11 @@ swift test --enable-code-coverage --scratch-path "$SCRATCH"
 status=$?
 if [ ! -f "$JSON" ]; then   # SwiftPM only writes the report when every test passed
   DIR="$(dirname "$JSON")"
+  TESTS="$(ls -td "$(dirname "$DIR")"/*.xctest | head -1)"   # its name depends on the Swift version
   xcrun llvm-profdata merge -sparse "$DIR"/XCTest*.profraw -o "$DIR/merged.profdata" &&
     xcrun llvm-cov export -instr-profile "$DIR/merged.profdata" \
-      "$(dirname "$DIR")/SnipToolsMacTests.xctest/Contents/MacOS/SnipToolsMacTests" > "$JSON"
+      "$TESTS/Contents/MacOS/$(basename "$TESTS" .xctest)" > "$JSON" ||
+    { echo "The coverage report failed, so this run can't list the functions no test ran."; exit 1; }
 fi
 python3 - "$JSON" "$PWD/src/" <<'PY'
 import json, subprocess, sys

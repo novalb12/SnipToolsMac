@@ -126,6 +126,21 @@ final class PermissionTests: SnipToolsMacTestCase {
         w.close()
     }
 
+    @MainActor func testANewBuildClearsTheOldPermissionsAndMacOSAsksAgain() {
+        TestEnv.defaults.removeObject(forKey: "build")
+        defer { TestEnv.defaults.removeObject(forKey: "build") }
+        Prefs.shared.askedForScreenRecording = true
+        Permissions.forgetOldBuild("first")
+        Permissions.forgetOldBuild("first")
+        XCTAssertEqual(Calls.permissionResets, 0, "a first run, and the same build again, keep what macOS gave")
+        Permissions.forgetOldBuild("second")
+        XCTAssertEqual(Calls.permissionResets, 1)
+        XCTAssertFalse(Prefs.shared.askedForScreenRecording, "so macOS's own prompt asks again")
+        Permissions.forgetOldBuild(nil)
+        XCTAssertEqual(Calls.permissionResets, 1, "an unsigned build changes nothing")
+        XCTAssertNotNil(Permissions.thisBuild, "the test runner is signed too")
+    }
+
     @MainActor func testWhenTheFirstSettingsLinkFailsTheOlderOneIsTried() {
         var tried: [URL] = []
         Outside.open = { tried.append($0); return tried.count > 1 }

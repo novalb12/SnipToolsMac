@@ -33,6 +33,43 @@ final class ClipboardTests: SnipToolsMacTestCase {
         Clipboard.shared.flushPromises()
         XCTAssertEqual(TestEnv.pasteboard.string(forType: .string), "from another app")
     }
+
+    @MainActor func testCopyingTheSameSnipAgainLeavesTheClipboardAlone() {
+        let snip = image(width: 40, height: 30)
+        Clipboard.shared.copy(image: snip)
+        let count = TestEnv.pasteboard.changeCount
+        Clipboard.shared.copy(image: snip)
+        XCTAssertEqual(TestEnv.pasteboard.changeCount, count)
+        Clipboard.shared.copy(text: "something else")
+        Clipboard.shared.copy(image: snip)
+        XCTAssertNotNil(TestEnv.pasteboard.data(forType: .png), "once something else was copied, it goes back on")
+    }
+
+    /// macOS's clipboard history skips promises, so with the setting on the finished PNG replaces it.
+    @MainActor func testTheClipboardHistorySettingSwapsThePromiseForTheFinishedPNG() {
+        Clipboard.shared.copy(image: image(width: 40, height: 30))
+        let promised = TestEnv.pasteboard.changeCount
+        Clipboard.shared.keepInHistory()
+        spin(0.3)
+        XCTAssertEqual(TestEnv.pasteboard.changeCount, promised, "off by default: the promise stays")
+
+        Prefs.shared.snipsInClipboardHistory = true
+        Clipboard.shared.keepInHistory()
+        Clipboard.shared.keepInHistory()   // already under way
+        XCTAssertTrue(waitUntil { TestEnv.pasteboard.changeCount == promised + 1 }, "the finished PNG replaces the promise")
+        Clipboard.shared.flushPromises()
+        XCTAssertEqual(TestEnv.pasteboard.changeCount, promised + 1, "no promise is left to finish")
+        XCTAssertEqual(clipboardImageSize(), CGSize(width: 40, height: 30))
+    }
+
+    @MainActor func testTheFinishedPNGNeverReplacesWhatWasCopiedMeanwhile() {
+        Prefs.shared.snipsInClipboardHistory = true
+        Clipboard.shared.copy(image: image(width: 40, height: 30))
+        Clipboard.shared.keepInHistory()
+        Clipboard.shared.copy(text: "copied meanwhile")
+        spin(0.3)
+        XCTAssertEqual(TestEnv.pasteboard.string(forType: .string), "copied meanwhile")
+    }
 }
 
 /// The pop-up in the corner after a snip.

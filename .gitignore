@@ -10,3 +10,6 @@
 # Editor settings
 .vscode/
 .idea/
+
+# Notes for the next coding session (not part of the project)
+HANDOFF.md

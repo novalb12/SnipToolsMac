@@ -27,6 +27,11 @@ final class RectangleSnipTests: SnipToolsMacTestCase {
         XCTAssertTrue(waitUntil { toastPanel != nil })
         clickToast()
         let editor = try XCTUnwrap(waitForWindow(EditorWindowController.self))
+        let c = try XCTUnwrap(editor.windowController as? EditorWindowController)
+        spin(0.1)
+        c.select(tool: .pen)
+        draw(on: canvas(of: c), line(from: CGPoint(x: 20, y: 20), to: CGPoint(x: 120, y: 60)))
+        spin(0.5)   // the edit is copied automatically
 
         let cancelled = try XCTUnwrap(openOverlay())
         cancelled.cancel()
@@ -36,7 +41,7 @@ final class RectangleSnipTests: SnipToolsMacTestCase {
         drag(try XCTUnwrap(mainPanel()), from: screenPoint(100, 100), to: screenPoint(300, 250))
         XCTAssertTrue(second.isFinished)
         XCTAssertTrue(waitUntil { !editor.isVisible }, "the new snip closes the old editor")
-        XCTAssertEqual(clipboardImageSize(), expectedPixels(100, 100, 300, 250))
+        XCTAssertEqual(clipboardImageSize(), expectedPixels(100, 100, 300, 250), "the old snip's edits don't land on top")
         XCTAssertTrue(waitUntil { toastTexts().contains("Snip copied to clipboard") })
     }
 
@@ -185,15 +190,28 @@ final class FullScreenSnipTests: SnipToolsMacTestCase {
 }
 
 final class WindowSnipTests: SnipToolsMacTestCase {
-    /// Another app's window on the main display that is frontmost at its own centre.
+    /// Another app's window in the middle of the main display, listed among windows Window mode skips.
+    /// The tests never read the Mac's real windows: a fresh Mac, like GitHub's test machines, has none.
     @MainActor private func someWindow() throws -> WindowInfo {
-        let all = WindowList.snapshot()
         let main = NSScreen.screens[0].frame
-        let found = all.first { w in
-            let c = CGPoint(x: w.frame.midX, y: w.frame.midY)
-            return main.contains(w.frame) && all.first(where: { $0.frame.contains(c) })?.id == w.id
-        }
-        return try XCTUnwrap(found, "needs another app's window on the main display")
+        let middle = main.insetBy(dx: main.width / 4, dy: main.height / 4)   // the same rect in Quartz points
+        TestEnv.windows = [
+            listedWindow(1, middle, pid: ProcessInfo.processInfo.processIdentifier),   // SnipToolsMac's own
+            listedWindow(2, middle, owner: "Dock"),
+            listedWindow(3, CGRect(x: 0, y: 0, width: 20, height: 20)),               // too small
+            listedWindow(4, middle),
+        ]
+        let offered = WindowList.snapshot()
+        XCTAssertEqual(offered.map(\.id), [4], "Window mode skips its own windows, the Dock and tiny windows")
+        return try XCTUnwrap(offered.first)
+    }
+
+    /// A window as macOS lists it, with `bounds` in Quartz points (top-left origin).
+    private func listedWindow(_ id: CGWindowID, _ bounds: CGRect, owner: String = "TextEdit",
+                              pid: pid_t = 1) -> [String: Any] {
+        [kCGWindowNumber as String: id, kCGWindowOwnerPID as String: pid, kCGWindowOwnerName as String: owner,
+         kCGWindowBounds as String: bounds.dictionaryRepresentation as NSDictionary,
+         kCGWindowLayer as String: 0, kCGWindowAlpha as String: 1.0]
     }
 
     @MainActor func testHoveringHighlightsTheWindowAndClickingCopiesIt() throws {

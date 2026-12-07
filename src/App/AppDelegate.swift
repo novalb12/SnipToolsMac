@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppDelegate.applyShortcut()
         TempFiles.cleanUp()
         LaunchAtLogin.enableOnFirstRun()
+        LaunchAtLogin.followMove()
+        Permissions.forgetOldBuild()
 
         if Permissions.hasScreenRecording {
             ScreenGrabber.shared.prewarm()

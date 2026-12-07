@@ -209,7 +209,7 @@ final class FilesAndSettingsTests: SnipToolsMacTestCase {
         XCTAssertEqual(p.recordingsFolder.lastPathComponent, "SnipToolsMac")
         XCTAssertEqual(p.recordingsFolder.deletingLastPathComponent().lastPathComponent, "Movies")
         let flags: [ReferenceWritableKeyPath<Prefs, Bool>] = [
-            \.autoCopyEdits, \.copyClosesEditor, \.escClosesEditor, \.showSelectionSize, \.textRemoveLineBreaks,
+            \.autoCopyEdits, \.copyClosesEditor, \.snipsInClipboardHistory, \.showSelectionSize, \.textRemoveLineBreaks,
             \.recordMic, \.recordSystemAudio, \.recordCountdown,
         ]
         for flag in flags {

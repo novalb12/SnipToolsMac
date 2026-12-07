@@ -53,13 +53,14 @@ enum Calls {
     static var terminated = 0
     static var screenRequests = 0
     static var micRequests = 0
+    static var permissionResets = 0
     static var chooserShown = 0
     static var savePanels: [NSSavePanel] = []
 
     static func reset() {
         opened = []; openedFiles = []; openedWith = []; revealed = []; trashed = []; printed = []
         shared = []; dragged = []; activated = []; mouseMoves = []; savePanels = []
-        terminated = 0; screenRequests = 0; micRequests = 0; chooserShown = 0
+        terminated = 0; screenRequests = 0; micRequests = 0; chooserShown = 0; permissionResets = 0
     }
 }
 
@@ -67,10 +68,12 @@ enum Calls {
 final class FakeLoginItem: LoginItem {
     var status: SMAppService.Status = .notRegistered
     var failure: Error?
+    var registrations = 0
 
     func register() throws {
         if let failure { throw failure }
         status = .enabled
+        registrations += 1
     }
 
     func unregister() throws {
@@ -86,6 +89,9 @@ enum TestEnv {
     static var micStatus: AVAuthorizationStatus = .authorized
     static var micAnswer = true
     static var chosenImage: URL?
+    /// The windows on screen, as macOS lists them. Empty unless a test adds some: the tests never
+    /// read the Mac's real windows.
+    static var windows: [[String: Any]] = []
     /// The Save sheet that's waiting for an answer (see `answerSave`).
     static var saveReply: ((URL?) -> Void)?
     /// The title to pick the next time a pop-up menu opens (otherwise menus just close).
@@ -139,16 +145,20 @@ enum TestEnv {
         micStatus = .authorized
         micAnswer = true
         chosenImage = nil
+        windows = []
         saveReply = nil
         menuChoice = nil
         loginItem.status = .notRegistered
         loginItem.failure = nil
+        loginItem.registrations = 0
 
         Outside.shareableContent = { throw TestError.noScreenAccess }
+        Outside.windowList = { TestEnv.windows }
         Outside.startCapture = { _ in }
         Outside.stopCapture = { _ in }
         Outside.hasScreenRecording = { TestEnv.hasPermission }
         Outside.requestScreenRecording = { Calls.screenRequests += 1; return TestEnv.screenAnswer }
+        Outside.resetPermissions = { Calls.permissionResets += 1 }
         Outside.microphoneStatus = { TestEnv.micStatus }
         Outside.requestMicrophone = { done in
             Calls.micRequests += 1
@@ -187,9 +197,9 @@ enum TestEnv {
         p.hotkey = testCombo
         p.afterCapture = .toast
         p.toastSeconds = 6
+        p.snipsInClipboardHistory = false
         p.autoCopyEdits = true
         p.copyClosesEditor = true
-        p.escClosesEditor = true
         p.showSelectionSize = true
         p.textRemoveLineBreaks = false
         p.colorFormat = .hex

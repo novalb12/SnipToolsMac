@@ -39,9 +39,9 @@ final class SettingsModel: ObservableObject {
     @Published var shortcutProblem: String?
     @Published var afterCapture = Prefs.shared.afterCapture { didSet { Prefs.shared.afterCapture = afterCapture } }
     @Published var toastSeconds = Prefs.shared.toastSeconds { didSet { Prefs.shared.toastSeconds = toastSeconds } }
+    @Published var saveToHistory = Prefs.shared.snipsInClipboardHistory { didSet { Prefs.shared.snipsInClipboardHistory = saveToHistory } }
     @Published var autoCopyEdits = Prefs.shared.autoCopyEdits { didSet { Prefs.shared.autoCopyEdits = autoCopyEdits } }
     @Published var copyClosesEditor = Prefs.shared.copyClosesEditor { didSet { Prefs.shared.copyClosesEditor = copyClosesEditor } }
-    @Published var escClosesEditor = Prefs.shared.escClosesEditor { didSet { Prefs.shared.escClosesEditor = escClosesEditor } }
     @Published var showSelectionSize = Prefs.shared.showSelectionSize { didSet { Prefs.shared.showSelectionSize = showSelectionSize } }
     @Published var removeLineBreaks = Prefs.shared.textRemoveLineBreaks { didSet { Prefs.shared.textRemoveLineBreaks = removeLineBreaks } }
     @Published var colorFormat = Prefs.shared.colorFormat { didSet { Prefs.shared.colorFormat = colorFormat } }
@@ -98,12 +98,12 @@ struct SettingsView: View {
                         Text("Pop-up stays for \(Int(model.toastSeconds)) seconds")
                     }
                 }
+                Toggle("Save snips to the clipboard history", isOn: $model.saveToHistory)
                 Toggle("Show selection size while dragging", isOn: $model.showSelectionSize)
             }
             Section("Editor") {
                 Toggle("Automatically copy changes", isOn: $model.autoCopyEdits)
                 Toggle("⌘C copies and closes the editor", isOn: $model.copyClosesEditor)
-                Toggle("Esc closes the editor", isOn: $model.escClosesEditor)
             }
             Section("Text extractor & color picker") {
                 Toggle("Remove line breaks from copied text", isOn: $model.removeLineBreaks)

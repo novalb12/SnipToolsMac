@@ -311,6 +311,20 @@ final class EditorCommandTests: SnipToolsMacTestCase {
         XCTAssertTrue(waitUntil { NSApp.activationPolicy() == .accessory }, "back to a menu-bar-only app")
     }
 
+    @MainActor func testWithClipboardHistoryOnClosingKeepsTheEditedSnip() throws {
+        Prefs.shared.snipsInClipboardHistory = true
+        let c = try openEditor()
+        c.select(tool: .pen)
+        let before = TestEnv.pasteboard.changeCount
+        draw(on: canvas(of: c), line(from: CGPoint(x: 40, y: 60), to: CGPoint(x: 200, y: 90)))
+        XCTAssertTrue(waitUntil { TestEnv.pasteboard.changeCount == before + 1 }, "the edit is copied")
+        spin(0.3)
+        XCTAssertEqual(TestEnv.pasteboard.changeCount, before + 1, "as a promise, which the history skips")
+        c.closeEditor()
+        XCTAssertTrue(waitUntil { TestEnv.pasteboard.changeCount == before + 2 }, "closing swaps in the finished PNG")
+        XCTAssertEqual(clipboardImageSize(), CGSize(width: 800, height: 500))
+    }
+
     @MainActor func testWithCopyAndCloseOffCopyJustConfirms() throws {
         Prefs.shared.copyClosesEditor = false
         Prefs.shared.autoCopyEdits = false
@@ -330,19 +344,14 @@ final class EditorCommandTests: SnipToolsMacTestCase {
         XCTAssertNil(clipboardImageSize(), "automatic copying is off")
     }
 
-    @MainActor func testEscapeClosesTheEditorOrJustDropsTheTool() throws {
+    @MainActor func testEscapeClosesTheEditor() throws {
         let c = try openEditor()
         let cv = canvas(of: c)
-        Prefs.shared.escClosesEditor = false
         c.select(tool: .pen)
-        cv.keyDown(with: key(kVK_Escape, "\u{1b}"))
-        XCTAssertEqual(c.currentTool, .none)
         cv.keyDown(with: key(kVK_Delete, "\u{7f}"))
-        XCTAssertTrue(c.window?.isVisible == true)
-
-        Prefs.shared.escClosesEditor = true
+        XCTAssertTrue(c.window?.isVisible == true, "Delete does nothing")
         cv.keyDown(with: key(kVK_Escape, "\u{1b}"))
-        XCTAssertTrue(waitUntil { visibleWindow(EditorWindowController.self) == nil })
+        XCTAssertTrue(waitUntil { visibleWindow(EditorWindowController.self) == nil }, "even with a tool picked")
     }
 
     @MainActor func testSaveAsJPEGOrPNG() throws {

@@ -69,9 +69,9 @@ final class Prefs {
             "lastVideoTool": CaptureTool.rectangle.rawValue,
             "afterCapture": AfterCapture.toast.rawValue,
             "toastSeconds": 6.0,
+            "snipsInClipboardHistory": false,
             "autoCopyEdits": true,
             "copyClosesEditor": true,
-            "escClosesEditor": true,
             "showSelectionSize": true,
             "textRemoveLineBreaks": false,
             "colorFormat": ColorFormat.hex.rawValue,
@@ -124,6 +124,11 @@ final class Prefs {
         get { max(2, d.double(forKey: "toastSeconds")) }
         set { d.set(newValue, forKey: "toastSeconds") }
     }
+    /// Snips also go on the clipboard as finished PNGs, so macOS's clipboard history keeps them (see Clipboard).
+    var snipsInClipboardHistory: Bool {
+        get { d.bool(forKey: "snipsInClipboardHistory") }
+        set { d.set(newValue, forKey: "snipsInClipboardHistory") }
+    }
     var autoCopyEdits: Bool {
         get { d.bool(forKey: "autoCopyEdits") }
         set { d.set(newValue, forKey: "autoCopyEdits") }
@@ -131,10 +136,6 @@ final class Prefs {
     var copyClosesEditor: Bool {
         get { d.bool(forKey: "copyClosesEditor") }
         set { d.set(newValue, forKey: "copyClosesEditor") }
-    }
-    var escClosesEditor: Bool {
-        get { d.bool(forKey: "escClosesEditor") }
-        set { d.set(newValue, forKey: "escClosesEditor") }
     }
     var showSelectionSize: Bool {
         get { d.bool(forKey: "showSelectionSize") }

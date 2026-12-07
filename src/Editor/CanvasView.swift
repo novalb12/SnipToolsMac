@@ -302,11 +302,8 @@ final class CanvasView: NSView, NSTextViewDelegate, NSDraggingSource {
             } else if tool == .textActions {
                 setTool(.none)
                 onChange?()
-            } else if Prefs.shared.escClosesEditor {
+            } else {
                 onRequestClose?()
-            } else if tool != .none {
-                setTool(.none)
-                onChange?()
             }
         case kVK_Return, kVK_ANSI_KeypadEnter:
             if tool == .crop {

@@ -4,7 +4,7 @@ import ScreenCaptureKit
 import ServiceManagement
 import UniformTypeIdentifiers
 
-/// Every way SnipToolsMac reaches outside itself: the screen (ScreenCaptureKit), permission prompts,
+/// Every way SnipToolsMac reaches outside itself: the screen (ScreenCaptureKit) and its windows, permission prompts,
 /// System Settings, Finder, Preview, the Trash, Open and Save sheets, printing, sharing, dragging into other apps, the
 /// login item, macOS's list of its own shortcuts, the clipboard, settings storage, focus, the pointer,
 /// starting another process and quitting. The tests swap these out, so they can run every
@@ -15,6 +15,11 @@ enum Outside {
     static var shareableContent: () async throws -> SCShareableContent = {
         try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
     }
+    /// The windows on screen, front to back, as macOS lists them (Window mode picks from these).
+    static var windowList: () -> [[String: Any]] = {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        return CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+    }
     nonisolated(unsafe) static var startCapture: (SCStream) async throws -> Void = { try await $0.startCapture() }
     nonisolated(unsafe) static var stopCapture: (SCStream) async throws -> Void = { try await $0.stopCapture() }
     static var hasScreenRecording: () -> Bool = { CGPreflightScreenCaptureAccess() }
@@ -22,6 +27,15 @@ enum Outside {
     static var microphoneStatus: () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .audio) }
     static var requestMicrophone: (@escaping @Sendable (Bool) -> Void) -> Void = {
         AVCaptureDevice.requestAccess(for: .audio, completionHandler: $0)
+    }
+    /// Clears SnipToolsMac's Screen Recording and microphone permissions, so macOS asks again.
+    static var resetPermissions: () -> Void = {
+        for service in ["ScreenCapture", "Microphone"] {
+            let tccutil = Process()
+            tccutil.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            tccutil.arguments = ["reset", service, Bundle.main.bundleIdentifier ?? "app.sniptoolsmac"]
+            if (try? tccutil.run()) != nil { tccutil.waitUntilExit() }
+        }
     }
 
     // Other apps and files

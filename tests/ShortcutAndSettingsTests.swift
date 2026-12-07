@@ -120,9 +120,9 @@ final class SettingsTests: SnipToolsMacTestCase {
         let m = SettingsModel()
         m.afterCapture = .editor
         m.toastSeconds = 9
+        m.saveToHistory = true
         m.autoCopyEdits = false
         m.copyClosesEditor = false
-        m.escClosesEditor = false
         m.showSelectionSize = false
         m.removeLineBreaks = true
         m.colorFormat = .rgb
@@ -132,9 +132,9 @@ final class SettingsTests: SnipToolsMacTestCase {
         let p = Prefs.shared
         XCTAssertEqual(p.afterCapture, .editor)
         XCTAssertEqual(p.toastSeconds, 9)
+        XCTAssertTrue(p.snipsInClipboardHistory)
         XCTAssertFalse(p.autoCopyEdits)
         XCTAssertFalse(p.copyClosesEditor)
-        XCTAssertFalse(p.escClosesEditor)
         XCTAssertFalse(p.showSelectionSize)
         XCTAssertTrue(p.textRemoveLineBreaks)
         XCTAssertEqual(p.colorFormat, .rgb)
@@ -164,6 +164,21 @@ final class SettingsTests: SnipToolsMacTestCase {
         LaunchAtLogin.set(false)
         LaunchAtLogin.enableOnFirstRun()
         XCTAssertEqual(TestEnv.loginItem.status, .notRegistered, "switching it off sticks")
+    }
+
+    @MainActor func testAfterAHomebrewUpgradeTheLoginItemFollowsTheApp() {
+        TestEnv.defaults.removeObject(forKey: "appPath")
+        defer { TestEnv.defaults.removeObject(forKey: "appPath") }
+        LaunchAtLogin.set(true)
+        LaunchAtLogin.followMove(to: "/opt/homebrew/Cellar/sniptoolsmac/1.0.0/SnipToolsMac.app")
+        LaunchAtLogin.followMove(to: "/opt/homebrew/Cellar/sniptoolsmac/1.0.0/SnipToolsMac.app")
+        XCTAssertEqual(TestEnv.loginItem.registrations, 1, "a first run, and the same place again, change nothing")
+        LaunchAtLogin.followMove(to: "/opt/homebrew/Cellar/sniptoolsmac/1.0.1/SnipToolsMac.app")
+        XCTAssertEqual(TestEnv.loginItem.registrations, 2, "a new place registers it again")
+        XCTAssertTrue(LaunchAtLogin.isEnabled)
+        LaunchAtLogin.set(false)
+        LaunchAtLogin.followMove(to: "/Applications/SnipToolsMac.app")
+        XCTAssertFalse(LaunchAtLogin.isEnabled, "switched off, it stays off")
     }
 
     @MainActor func testTheShortcutBoxRecordsANewShortcut() throws {
