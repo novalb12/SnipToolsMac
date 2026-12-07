@@ -174,6 +174,7 @@ the app goes through `src/App/Outside.swift`, which the tests replace with stand
 
 ```
 build.sh                 build the app (install.sh and Homebrew use it)
+.github/workflows/       Tests (every push) and Release (run by hand)
 install.sh / uninstall.sh / test.sh   install it / remove everything / run the tests
 resources/               Info.plist and the app icon
 src/App/                 app delegate, menu bar, settings storage, first run, Outside.swift
@@ -190,6 +191,11 @@ tests/                   feature tests
 Scripts and Shortcuts can open `sniptoolsmac://capture?kind=image&tool=window` (kinds: image, video;
 tools: rectangle, window, fullscreen, freeform, text, color), `sniptoolsmac://record` and
 `sniptoolsmac://settings`.
+
+**To release:** raise the version in `resources/Info.plist`, add a `## <version>` section to
+`CHANGELOG.md`, and push. Then on GitHub, open **Actions → Release → Run workflow**. Once that
+commit's tests pass, it tags the version, publishes the release with those notes, and updates the
+formula in [novalb12/homebrew-tap](https://github.com/novalb12/homebrew-tap).
 
 </details>
 
