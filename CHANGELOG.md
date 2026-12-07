@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- With Homebrew, the new `sniptoolsmac` command opens SnipToolsMac, so it installs and opens in one
+  line: `brew install novalb12/tap/sniptoolsmac && sniptoolsmac`.
+- When it runs from Homebrew's folder, SnipToolsMac adds itself to Applications, so you no longer
+  link it there yourself.
+
 ## 1.0.0
 
 The first release of SnipToolsMac.

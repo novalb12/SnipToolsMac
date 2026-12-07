@@ -69,14 +69,15 @@ a certificate, and you don't have to trust an app signed by someone else.
 
 **You need:** macOS 15 or later, and Apple's Command Line Tools (or Xcode).
 
-**With Homebrew**, one command builds and installs it:
+**With Homebrew**, one line builds it, installs it and opens it:
 
 ```sh
-brew install novalb12/tap/sniptoolsmac
+brew install novalb12/tap/sniptoolsmac && sniptoolsmac
 ```
 
-Homebrew then shows how to open it. To update, run `brew upgrade sniptoolsmac`. If you installed
-it with `./install.sh` before, run `./uninstall.sh` in that folder first.
+`sniptoolsmac` opens SnipToolsMac, and the first time it adds itself to Applications. To update, run
+`brew upgrade sniptoolsmac`, then quit SnipToolsMac from its menu bar icon and run `sniptoolsmac`.
+If you installed it with `./install.sh` before, run `./uninstall.sh` in that folder first.
 
 **Without Homebrew:**
 

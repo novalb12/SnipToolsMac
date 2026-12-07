@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         StatusItemController.shared.install()
         AppDelegate.applyShortcut()
         TempFiles.cleanUp()
+        ApplicationsLink.update()
         LaunchAtLogin.enableOnFirstRun()
         LaunchAtLogin.followMove()
         Permissions.forgetOldBuild()

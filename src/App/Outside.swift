@@ -5,9 +5,9 @@ import ServiceManagement
 import UniformTypeIdentifiers
 
 /// Every way SnipToolsMac reaches outside itself: the screen (ScreenCaptureKit) and its windows, permission prompts,
-/// System Settings, Finder, Preview, the Trash, Open and Save sheets, printing, sharing, dragging into other apps, the
-/// login item, macOS's list of its own shortcuts, the clipboard, settings storage, focus, the pointer,
-/// starting another process and quitting. The tests swap these out, so they can run every
+/// System Settings, Finder, Preview, the Trash, its link in Applications, Open and Save sheets, printing, sharing,
+/// dragging into other apps, the login item, macOS's list of its own shortcuts, the clipboard, settings storage, focus,
+/// the pointer, starting another process and quitting. The tests swap these out, so they can run every
 /// feature without changing anything on the Mac.
 @MainActor
 enum Outside {
@@ -45,6 +45,20 @@ enum Outside {
     }
     static var reveal: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
     static var moveToTrash: (URL) -> Void = { NSWorkspace.shared.recycle([$0]) { _, _ in } }
+    /// What is at `path`, without following a link (a link counts even when what it points at is gone).
+    static var entry: (String) -> PathEntry = { path in
+        if let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: path) {
+            return .link(to: destination)
+        }
+        return (try? FileManager.default.attributesOfItem(atPath: path)) == nil ? .nothing : .other
+    }
+    /// Puts a link at `path` to `destination`, in place of an old link there.
+    static var makeLink: (String, String) throws -> Void = { path, destination in
+        if (try? FileManager.default.destinationOfSymbolicLink(atPath: path)) != nil {
+            try FileManager.default.removeItem(atPath: path)
+        }
+        try FileManager.default.createSymbolicLink(atPath: path, withDestinationPath: destination)
+    }
     static var chooseImage: () -> URL? = {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]

@@ -277,4 +277,30 @@ final class AppLifecycleTests: SnipToolsMacTestCase {
                     userInfo: [NSWorkspace.applicationUserInfoKey: previous])
         XCTAssertTrue(waitUntil { AppActivation.previousApp == previous })
     }
+
+    @MainActor func testHomebrewsCopyPutsALinkToItselfInApplications() {
+        let link = ApplicationsLink.path
+        let homebrew = "/opt/homebrew/Cellar/sniptoolsmac/1.0.1/SnipToolsMac.app"
+        let newest = PathEntry.link(to: "/opt/homebrew/opt/sniptoolsmac/SnipToolsMac.app")
+        ApplicationsLink.update(for: homebrew)
+        XCTAssertEqual(TestEnv.files[link], newest, "through Homebrew's opt folder, so it outlives upgrades")
+        ApplicationsLink.update(for: homebrew)
+        XCTAssertEqual(Calls.links.count, 1, "a link that's already right stays as it is")
+
+        TestEnv.files[link] = PathEntry.link(to: "/usr/local/opt/sniptoolsmac/SnipToolsMac.app")
+        ApplicationsLink.update(for: homebrew)
+        XCTAssertEqual(TestEnv.files[link], newest, "an old link is replaced")
+
+        TestEnv.files[link] = PathEntry.other
+        ApplicationsLink.update(for: homebrew)
+        XCTAssertEqual(TestEnv.files[link], PathEntry.other, "a copy from ./install.sh stays")
+
+        TestEnv.files = [:]
+        ApplicationsLink.update(for: link)
+        XCTAssertNil(TestEnv.files[link], "./install.sh's own copy needs no link")
+
+        TestEnv.linkFailure = CocoaError(.fileWriteNoPermission)
+        ApplicationsLink.update(for: homebrew)
+        XCTAssertNil(TestEnv.files[link], "when it isn't allowed to, it just carries on")
+    }
 }

@@ -45,6 +45,7 @@ enum Calls {
     static var openedWith: [URL] = []
     static var revealed: [[URL]] = []
     static var trashed: [URL] = []
+    static var links: [String] = []
     static var printed: [NSPrintOperation] = []
     static var shared: [[URL]] = []
     static var dragged: [NSDraggingItem] = []
@@ -58,7 +59,7 @@ enum Calls {
     static var savePanels: [NSSavePanel] = []
 
     static func reset() {
-        opened = []; openedFiles = []; openedWith = []; revealed = []; trashed = []; printed = []
+        opened = []; openedFiles = []; openedWith = []; revealed = []; trashed = []; links = []; printed = []
         shared = []; dragged = []; activated = []; mouseMoves = []; savePanels = []
         terminated = 0; screenRequests = 0; micRequests = 0; chooserShown = 0; permissionResets = 0
     }
@@ -92,6 +93,11 @@ enum TestEnv {
     /// The windows on screen, as macOS lists them. Empty unless a test adds some: the tests never
     /// read the Mac's real windows.
     static var windows: [[String: Any]] = []
+    /// What is at each path, for code that looks before it puts a link somewhere. Empty unless a test adds
+    /// something: the tests never look at the Mac's real folders.
+    static var files: [String: PathEntry] = [:]
+    /// What putting a link somewhere fails with, when a test wants it to fail.
+    static var linkFailure: Error?
     /// The Save sheet that's waiting for an answer (see `answerSave`).
     static var saveReply: ((URL?) -> Void)?
     /// The title to pick the next time a pop-up menu opens (otherwise menus just close).
@@ -146,6 +152,8 @@ enum TestEnv {
         micAnswer = true
         chosenImage = nil
         windows = []
+        files = [:]
+        linkFailure = nil
         saveReply = nil
         menuChoice = nil
         loginItem.status = .notRegistered
@@ -168,6 +176,12 @@ enum TestEnv {
         Outside.openFiles = { files, app in Calls.openedFiles.append(files); Calls.openedWith.append(app) }
         Outside.reveal = { Calls.revealed.append($0) }
         Outside.moveToTrash = { Calls.trashed.append($0) }
+        Outside.entry = { TestEnv.files[$0] ?? .nothing }
+        Outside.makeLink = { path, destination in
+            if let failure = TestEnv.linkFailure { throw failure }
+            Calls.links.append(path)
+            TestEnv.files[path] = .link(to: destination)
+        }
         Outside.chooseImage = { Calls.chooserShown += 1; return TestEnv.chosenImage }
         Outside.askWhereToSave = { panel, _, done in
             Calls.savePanels.append(panel)
